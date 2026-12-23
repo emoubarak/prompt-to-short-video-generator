@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Générateur de Vidéo</title>
+    <title>Video generator</title>
     <style>
       body {
         font-family: Arial, sans-serif;
@@ -60,20 +60,20 @@
     <form id="videoForm">
       <label for="title">Title:</label>
       <input type="text" id="title" name="title" />
-      <label for="script">Script (format JSON):</label>
+      <label for="script">Script (JSON):</label>
       <textarea id="script" name="script" rows="10" cols="50"></textarea>
-      <input type="submit" value="Générer Vidéo" />
+      <input type="submit" value="Generate video" />
     </form>
 
     <div id="result">
-      <!-- Le lien de téléchargement sera affiché ici -->
+      <!-- The download link appears here -->
     </div>
 
     <script>
       document.getElementById("videoForm").onsubmit = function (event) {
         event.preventDefault();
         document.getElementById("result").textContent =
-          "Génération de la vidéo en cours...";
+          "Generating the video...";
 
         var formData = new FormData(this);
 
@@ -86,15 +86,15 @@
             if (data.video_url) {
               document.getElementById(
                 "result"
-              ).innerHTML = `<a href="${data.video_url}" download>Télécharger la vidéo</a>`;
+              ).innerHTML = `<a href="${data.video_url}" download>Download the video</a>`;
             } else {
               document.getElementById("result").textContent =
-                "Erreur lors de la génération de la vidéo.";
+                "Video generation failed.";
             }
           })
           .catch(() => {
             document.getElementById("result").textContent =
-              "Une erreur s'est produite lors de la communication avec le serveur.";
+              "Could not reach the server.";
           });
       };
     </script>

@@ -1,91 +1,66 @@
-# Video Generator Application
+# Prompt-to-short video generator
 
-## Description
+A small Flask app for short-video creators: it turns a JSON script into a vertical MP4, with one DALL-E 3 image and one
+ElevenLabs voice-over per scene.
 
-This Video Generator Application is a Flask-based web service that allows users to generate videos from a text script using OpenAI's GPT and DALL-E APIs for content creation, and Eleven Labs for voice narration. This tool is perfect for creating educational content, storytelling, and much more, offering an innovative way to produce videos with synthetic media.
+> **Image generation no longer works as written:** OpenAI shut down DALL-E 3 on 12 May 2026
+> ([deprecations](https://developers.openai.com/api/docs/deprecations)) and the code still calls it.
 
-## Installation
+## Install
 
-To set up the project on your local machine, follow these steps:
+Python 3.12 (the pinned NumPy does not build on 3.14).
 
-1. Clone the repository to your local machine:
+```sh
+git clone https://github.com/emoubarak/prompt-to-short-video-generator.git
+cd prompt-to-short-video-generator
+python3.12 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
 
-   ```sh
-   git clone https://github.com/emoubarak/prompt-to-short-video-generator.git
-   ```
+Set the two keys in `.env`:
 
-2. Navigate to the cloned repository directory:
+- `OPENAI_API_KEY`: images (DALL-E 3).
+- `ELEVENLABS_API_KEY`: voice-over.
 
-   ```sh
-   cd prompt-to-short-video-generator
-   ```
-
-3. Install the required dependencies:
-
-   ```sh
-   pip install -r requirements.txt
-   ```
-
-4. Set up the environment variables by creating a `.env` file based on the `.env.example` provided.
+The app does not start if `OPENAI_API_KEY` is unset. Both APIs bill the calls.
 
 ## Usage
-
-To run the application, execute:
 
 ```sh
 flask run
 ```
 
-Navigate to `http://127.0.0.1:5000/` in your web browser to access the application.
+Open `http://127.0.0.1:5000/`, enter a title and a JSON script, and submit. The page returns a download link; the file
+is written to `static/videos/<title>.mp4`.
 
-To generate a video, fill in the title and script in JSON format in the provided form and submit. The application will process the request and provide a link to download the generated video.
-
-Format of the JSON script :
-
-```
-  [
-    {
-      "description": "Text to read 1",
-      "prompt": "Image to show with Text 1"
-    },
-     {
-      "description": "Text to read 2",
-      "prompt": "Image to show with Text 2"
-    },
-    {
-      "description": "Text to read 3",
-      "prompt": "Image to show with Text 3"
-    },
-   ...
-  ]
-```
-
-Example :
+The script is a list of scenes. `description` is the text read aloud, `prompt` describes the image shown meanwhile:
 
 ```
 [
    {
-      "paragraph": "Hey, trendsetters! Ever wonder why our phones are smarter than us in predicting our next move? Let's dive into the world of AI - it's not all about robots taking over!",
+      "description": "Hey, trendsetters! Ever wonder why our phones are smarter than us in predicting our next move? Let's dive into the world of AI - it's not all about robots taking over!",
       "prompt": "A vertical image of a playful, futuristic cityscape with whimsical robots interacting with young people, using tablets and smartphones. The robots are cartoon-like and friendly, embodying a positive vision of AI."
    },
    {
-      "paragraph": "Picture this: you're scrolling through TikTok, and boom! There's a video you didn't know you needed. That's AI, learning from your likes. Pretty cool, huh?",
+      "description": "Picture this: you're scrolling through TikTok, and boom! There's a video you didn't know you needed. That's AI, learning from your likes. Pretty cool, huh?",
       "prompt": "A vertical image of a person's hand holding a smartphone, displaying a TikTok feed. The screen shows an AI icon analyzing the user's preferences, surrounded by a halo of various TikTok video thumbnails."
    },
    {
-      "paragraph": "But wait, it's not just about fun. AI helps in healthcare, making diagnoses faster. It's saving lives, guys, while we're saving TikTok videos!",
+      "description": "But wait, it's not just about fun. AI helps in healthcare, making diagnoses faster. It's saving lives, guys, while we're saving TikTok videos!",
       "prompt": "A vertical image showing a friendly robot assisting a doctor in a futuristic medical facility. The robot is displaying health data on a screen, while the doctor examines it attentively."
    },
    {
-      "paragraph": "So, next time your phone suggests that perfect song or a TikTok challenge, remember - there's a whole AI world behind it. Wanna know more about AI's cool side? Swipe up and follow for more!",
+      "description": "So, next time your phone suggests that perfect song or a TikTok challenge, remember - there's a whole AI world behind it. Wanna know more about AI's cool side? Swipe up and follow for more!",
       "prompt": "A vertical image of a smartphone displaying a colorful and dynamic graph representing AI's influence in various areas like music, social media, and healthcare, with a 'Swipe Up' arrow at the bottom."
    }
 ]
 ```
 
-You can generate such scripts using automated GPT applications.
+## Writing scripts with a chat model
 
-You can use this prompt :
+The app does not write scripts. This prompt asks a chat model for one in the expected format:
 
 ```
 {
@@ -112,34 +87,28 @@ You can use this prompt :
    ],
    "formatting_guidelines":"Scripts should be concise, with a maximum duration of 1 minute 30 seconds, addressing the audience directly with direct and engaging language.",
    "response_format":{
-      "description":"Each response should be formatted in JSON, including a list of objects with 'paragraph' and 'prompt'.",
-      "paragraph":"Text for quick and captivating script, designed to maintain a brisk pace and avoid lingering on a single image for too long.",
+      "format":"Each response should be formatted in JSON, including a list of objects with 'description' and 'prompt'.",
+      "description":"Text for quick and captivating script, designed to maintain a brisk pace and avoid lingering on a single image for too long.",
       "prompt":"Detailed description for a static vertical image, complementing a specific section of the script. The image should enhance the content, be relevant, and reinforce the script's message without using videos, animations, text, or graphics. [ATTENTION] It must be clearly stated that the image is vertical in every prompt, and great care must be taken to ensure that it does NOT describe ANY textual content."
    },
    "final_description":"After the JSON response, include a concise and appealing description for the TikTok video, effectively summarizing the content and encouraging engagement."
 }
 ```
 
-## Configuration
+## How it works
 
-The `.env` file must contain the following variables:
+`app.py` serves the form and `POST /generate_video`. `main.py` handles each scene in turn: voice-over (ElevenLabs,
+voice "Adam", `eleven_multilingual_v2`), image (DALL-E 3, 1024x1792), a still clip as long as the audio. MoviePy
+concatenates the clips and encodes H.264.
 
-- `OPENAI_API_KEY`: Your OpenAI API key for GPT and DALL-E usage.
-- `ELEVENLABS_API_KEY`: Your Eleven Labs API key for voice narration.
+## Limits
 
-## Dependencies
-
-- Flask
-- OpenAI's GPT and DALL-E APIs
-- Eleven Labs API
-- MoviePy
-
-Refer to `requirements.txt` for a complete list of dependencies.
+- Local, single-user tool: no authentication, and the title is used as a file name without sanitising. Do not expose it
+  to a network.
+- Generation is synchronous: the request stays open until the video is encoded.
+- The image model (`dall-e-3`) is retired, so a generation request fails. A failed image call fails the whole video.
+- No automated tests.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
-
-## Contact
-
-For any queries or further assistance, please contact the repository owner.
+[MIT](LICENSE)

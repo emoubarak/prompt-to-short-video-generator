@@ -12,12 +12,12 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Configuration des API clients
+# API clients
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 set_api_key(os.getenv("ELEVENLABS_API_KEY"))
 
 
-# Fonctions pour générer la voix et l'image
+# Voice and image generation
 def generate_voice(text):
     audio = generate(text=text, voice='Adam', model="eleven_multilingual_v2")
     return audio
@@ -30,20 +30,20 @@ def generate_image(prompt):
         image_url = response.data[0].url
         return image_url
     except Exception as e:
-        print("Erreur lors de la génération de l'image:", e)
+        print("Image generation failed:", e)
         return None
 
 
-# Fonction principale
+# Video assembly
 
 
 def generate_video(title, script):
-    logger.info("Début de la génération de la vidéo")
+    logger.info("Starting video generation")
     clips = []
 
     for item in script:
         logger.info(
-            "Génération de la voix et de l'image pour un élément du script", item["prompt"])
+            "Generating voice and image for: %s", item["prompt"])
         audio_binary = generate_voice(item["description"])
         image_url = generate_image(item["prompt"])
 
@@ -62,7 +62,7 @@ def generate_video(title, script):
             audio_clip).set_duration(audio_clip.duration)
         clips.append(video_clip)
 
-    logger.info("Concaténation des clips")
+    logger.info("Concatenating clips")
     final_clip = concatenate_videoclips(clips, method="compose")
 
     output_dir = 'static/videos'
@@ -71,6 +71,6 @@ def generate_video(title, script):
 
     output_path = os.path.join(output_dir, f"{title}.mp4")
     final_clip.write_videofile(output_path, codec="libx264")
-    logger.info("Vidéo générée et enregistrée : %s", output_path)
+    logger.info("Video saved: %s", output_path)
 
     return output_path

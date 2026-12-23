@@ -19,7 +19,7 @@ def generate_video_endpoint():
         return jsonify({"error": "Script is required"}), 400
 
     try:
-        # Convertir le script en format JSON en objet Python
+        # Parse the JSON script
         script = json.loads(script_text)
 
         video_path = main.generate_video(title, script)
