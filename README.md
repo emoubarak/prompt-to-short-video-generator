@@ -6,6 +6,19 @@ ElevenLabs voice-over per scene.
 > **Image generation no longer works as written:** OpenAI shut down DALL-E 3 on 12 May 2026
 > ([deprecations](https://developers.openai.com/api/docs/deprecations)) and the code still calls it.
 
+## Scope
+
+- Owns: turning a JSON script into a vertical MP4 with voice-over and one image per scene.
+- Does not: write the script, post the video, or currently generate images (see the note above).
+
+## Data sources
+
+External pages checked 2026-12-24.
+
+- Script and output: local.
+- Images: OpenAI API with `dall-e-3`, [shut down on 12 May 2026](https://developers.openai.com/api/docs/deprecations).
+- Voice: [ElevenLabs API](https://elevenlabs.io/docs/api-reference/text-to-speech/convert).
+
 ## Install
 
 Python 3.12 (the pinned NumPy does not build on 3.14).
